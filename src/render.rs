@@ -6,8 +6,9 @@
 //! (U+2800–U+28FF). This gives smooth, gap-free lines at 2× horizontal and
 //! 4× vertical effective resolution per terminal cell.
 
-use crate::math::{project, rotate};
 use crate::geometry::Polyhedron;
+use crate::math::{project, rotate};
+use std::ops::{Add, Mul};
 
 /// A rendered frame ready to be printed to the terminal.
 pub struct Frame {
@@ -36,13 +37,7 @@ impl Frame {
 }
 
 /// Fill a single sub-pixel dot with z-buffer depth test.
-fn fill_dot(
-    frame: &mut Frame,
-    zbuffer: &mut Vec<Vec<f64>>,
-    x: isize,
-    y: isize,
-    z: f64,
-) {
+fn fill_dot(frame: &mut Frame, zbuffer: &mut [Vec<f64>], x: isize, y: isize, z: f64) {
     let cols = (frame.cols * 2) as isize;
     let rows = (frame.rows * 4) as isize;
     if x < 0 || x >= cols || y < 0 || y >= rows {
@@ -57,9 +52,11 @@ fn fill_dot(
 }
 
 /// Core Bresenham line: draws 1 sub-pixel thick line from (x0, y0) to (x1, y1).
+// Pure rasterisation helper: every argument is a required input.
+#[allow(clippy::too_many_arguments)]
 fn draw_line_core(
     frame: &mut Frame,
-    zbuffer: &mut Vec<Vec<f64>>,
+    zbuffer: &mut [Vec<f64>],
     x0: isize,
     y0: isize,
     z0: f64,
@@ -109,9 +106,11 @@ fn draw_line_core(
 /// (braille characters) are not visible. The main line is drawn plus two
 /// parallel offset lines perpendicular to the line direction, filling gaps
 /// at cell boundaries so the stroke looks continuous.
+// Pure rasterisation helper: every argument is a required input.
+#[allow(clippy::too_many_arguments)]
 fn draw_line(
     frame: &mut Frame,
-    zbuffer: &mut Vec<Vec<f64>>,
+    zbuffer: &mut [Vec<f64>],
     x0: isize,
     y0: isize,
     z0: f64,
@@ -134,14 +133,14 @@ fn dots_to_braille(dots: &[Vec<bool>], cx: usize, cy: usize) -> char {
     //   dot 1 → bit 0, dot 2 → bit 1, dot 3 → bit 2, dot 7 → bit 3
     //   dot 4 → bit 4, dot 5 → bit 5, dot 6 → bit 6, dot 8 → bit 7
     let mapping = [
-        ((0usize, 0usize), 0u8),  // dot 1
-        ((1, 0), 4),              // dot 4
-        ((0, 1), 1),              // dot 2
-        ((1, 1), 5),              // dot 5
-        ((0, 2), 2),              // dot 3
-        ((1, 2), 6),              // dot 6
-        ((0, 3), 3),              // dot 7
-        ((1, 3), 7),              // dot 8
+        ((0usize, 0usize), 0u8), // dot 1
+        ((1, 0), 4),             // dot 4
+        ((0, 1), 1),             // dot 2
+        ((1, 1), 5),             // dot 5
+        ((0, 2), 2),             // dot 3
+        ((1, 2), 6),             // dot 6
+        ((0, 3), 3),             // dot 7
+        ((1, 3), 7),             // dot 8
     ];
     for ((dx, dy), bit) in mapping {
         if dots[cy * 4 + dy][cx * 2 + dx] {
@@ -158,6 +157,8 @@ fn dots_to_braille(dots: &[Vec<bool>], cx: usize, cy: usize) -> char {
 /// points project off the straight 2D line between endpoints, adding
 /// extra symbols along each edge without changing the figure's size,
 /// position, or density. `subdivisions = 1` draws the original edges.
+// Public render entry point: all frame/geometry parameters are required.
+#[allow(clippy::too_many_arguments)]
 pub fn render(
     poly: &Polyhedron,
     angle_x: f64,
@@ -298,8 +299,6 @@ pub fn render(
             draw_line(frame, &mut zbuffer, x0, y0, za, x1, y1, zb);
         }
     }
-
-
 }
 
 /// Convert a Frame into a single String with newlines, ready for terminal output.
@@ -346,12 +345,7 @@ mod display_tests {
     ) -> Frame {
         let mut frame = Frame::new(cols, rows);
         render(
-            poly,
-            angle_x,
-            angle_y,
-            angle_z,
-            scale,
-            5.0, // distance
+            poly, angle_x, angle_y, angle_z, scale, 5.0, // distance
             2.0, // focal
             2,   // subdivisions
             &mut frame,
@@ -373,7 +367,11 @@ mod display_tests {
                         assert!(
                             x >= 0 && x < sub_cols && y >= 0 && y < sub_rows,
                             "dot ({}, {}) outside frame {}x{} at scale {}",
-                            x, y, cols, rows, scale
+                            x,
+                            y,
+                            cols,
+                            rows,
+                            scale
                         );
                     }
                 }
@@ -409,12 +407,22 @@ mod display_tests {
                     assert!(
                         dx <= 2.0,
                         "x-centre off by {} at cols={} rows={} scale={} (dot_cx={}, term_cx={})",
-                        dx, cols, rows, scale, dot_cx, term_cx
+                        dx,
+                        cols,
+                        rows,
+                        scale,
+                        dot_cx,
+                        term_cx
                     );
                     assert!(
                         dy <= 2.0,
                         "y-centre off by {} at cols={} rows={} scale={} (dot_cy={}, term_cy={})",
-                        dy, cols, rows, scale, dot_cy, term_cy
+                        dy,
+                        cols,
+                        rows,
+                        scale,
+                        dot_cy,
+                        term_cy
                     );
                 }
             }
@@ -441,8 +449,18 @@ mod display_tests {
         let term_cx = (cols * 2) as f64 / 2.0;
         let term_cy = (rows * 4) as f64 / 2.0;
         for (cx, cy) in &centres {
-            assert!((cx - term_cx).abs() <= 2.0, "x-centre {} off from {}", cx, term_cx);
-            assert!((cy - term_cy).abs() <= 2.0, "y-centre {} off from {}", cy, term_cy);
+            assert!(
+                (cx - term_cx).abs() <= 2.0,
+                "x-centre {} off from {}",
+                cx,
+                term_cx
+            );
+            assert!(
+                (cy - term_cy).abs() <= 2.0,
+                "y-centre {} off from {}",
+                cy,
+                term_cy
+            );
         }
     }
 

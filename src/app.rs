@@ -2,7 +2,7 @@
 
 use crate::geometry::Polyhedron;
 use crate::math::deg_to_rad;
-use crate::render::{render, frame_to_string, Frame};
+use crate::render::{frame_to_string, render, Frame};
 use crate::terminal::{Terminal, TerminalSize};
 use crossterm::event::{Event, KeyCode, KeyEventKind, MouseButton, MouseEventKind};
 use crossterm::execute;
@@ -54,8 +54,12 @@ pub struct App {
 
 impl App {
     pub fn new(config: Config) -> IoResult<Self> {
-        let poly = Polyhedron::by_name(&config.shape)
-            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("unknown shape: {}", config.shape)))?;
+        let poly = Polyhedron::by_name(&config.shape).ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("unknown shape: {}", config.shape),
+            )
+        })?;
 
         let terminal = Terminal::new()?;
         let size = terminal.size();
@@ -80,41 +84,39 @@ impl App {
     /// Handle a terminal event. Returns true if the app should quit.
     pub fn handle_event(&mut self, event: Event) -> bool {
         match event {
-            Event::Key(key) if key.kind == KeyEventKind::Press => {
-                match key.code {
-                    KeyCode::Char('q') | KeyCode::Esc => return true,
-                    KeyCode::Char('r') => {
-                        self.angle_x = 0.0;
-                        self.angle_y = 0.0;
-                        self.angle_z = 0.0;
-                    }
-                    KeyCode::Left => {
-                        self.angle_y -= self.config.manual_step;
-                    }
-                    KeyCode::Right => {
-                        self.angle_y += self.config.manual_step;
-                    }
-                    KeyCode::Up => {
-                        self.angle_x -= self.config.manual_step;
-                    }
-                    KeyCode::Down => {
-                        self.angle_x += self.config.manual_step;
-                    }
-                    KeyCode::Char('a') => {
-                        self.angle_z -= self.config.manual_step;
-                    }
-                    KeyCode::Char('d') => {
-                        self.angle_z += self.config.manual_step;
-                    }
-                    KeyCode::Char('+') | KeyCode::Char('=') => {
-                        self.config.scale *= 1.1;
-                    }
-                    KeyCode::Char('-') => {
-                        self.config.scale *= 0.9;
-                    }
-                    _ => {}
+            Event::Key(key) if key.kind == KeyEventKind::Press => match key.code {
+                KeyCode::Char('q') | KeyCode::Esc => return true,
+                KeyCode::Char('r') => {
+                    self.angle_x = 0.0;
+                    self.angle_y = 0.0;
+                    self.angle_z = 0.0;
                 }
-            }
+                KeyCode::Left => {
+                    self.angle_y -= self.config.manual_step;
+                }
+                KeyCode::Right => {
+                    self.angle_y += self.config.manual_step;
+                }
+                KeyCode::Up => {
+                    self.angle_x -= self.config.manual_step;
+                }
+                KeyCode::Down => {
+                    self.angle_x += self.config.manual_step;
+                }
+                KeyCode::Char('a') => {
+                    self.angle_z -= self.config.manual_step;
+                }
+                KeyCode::Char('d') => {
+                    self.angle_z += self.config.manual_step;
+                }
+                KeyCode::Char('+') | KeyCode::Char('=') => {
+                    self.config.scale *= 1.1;
+                }
+                KeyCode::Char('-') => {
+                    self.config.scale *= 0.9;
+                }
+                _ => {}
+            },
             Event::Mouse(m) => match m.kind {
                 MouseEventKind::Down(btn @ (MouseButton::Left | MouseButton::Right)) => {
                     self.drag_last = Some((m.column, m.row));

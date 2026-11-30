@@ -120,6 +120,8 @@ Mouse/touchpad behavior depends on terminal emulator support for mouse events in
 
 ## License
 
+MIT (см. файл LICENSE).
+
 ## Разработка
 
 ```sh

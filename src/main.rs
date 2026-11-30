@@ -62,8 +62,8 @@ fn main() {
 
     if args.dump {
         use terminal_polyhedron::geometry::Polyhedron;
-        use terminal_polyhedron::render::{render, frame_to_string, Frame};
         use terminal_polyhedron::math::deg_to_rad;
+        use terminal_polyhedron::render::{frame_to_string, render, Frame};
         let poly = match Polyhedron::by_name(&config.shape) {
             Some(p) => p,
             None => {
@@ -71,10 +71,26 @@ fn main() {
                 std::process::exit(1);
             }
         };
-        let cols = args.cols.or_else(|| std::env::var("COLUMNS").ok().and_then(|v| v.parse().ok())).unwrap_or(80) as usize;
-        let rows = args.rows.or_else(|| std::env::var("LINES").ok().and_then(|v| v.parse().ok())).unwrap_or(24) as usize;
+        let cols = args
+            .cols
+            .or_else(|| std::env::var("COLUMNS").ok().and_then(|v| v.parse().ok()))
+            .unwrap_or(80) as usize;
+        let rows = args
+            .rows
+            .or_else(|| std::env::var("LINES").ok().and_then(|v| v.parse().ok()))
+            .unwrap_or(24) as usize;
         let mut frame = Frame::new(cols, rows);
-        render(&poly, deg_to_rad(15.0), deg_to_rad(25.0), deg_to_rad(10.0), config.scale, config.distance, config.focal, config.subdivisions, &mut frame);
+        render(
+            &poly,
+            deg_to_rad(15.0),
+            deg_to_rad(25.0),
+            deg_to_rad(10.0),
+            config.scale,
+            config.distance,
+            config.focal,
+            config.subdivisions,
+            &mut frame,
+        );
         print!("{}", frame_to_string(&frame));
         return;
     }

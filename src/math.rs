@@ -1,7 +1,7 @@
 //! 3D mathematics: vectors, rotation matrices, perspective projection.
 
 use std::f64::consts::PI;
-use std::ops::Sub;
+use std::ops::{Add, Mul, Sub};
 
 /// A 3D vector / point.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -11,11 +11,27 @@ pub struct Vec3 {
     pub z: f64,
 }
 
+impl Add for Vec3 {
+    type Output = Vec3;
+
+    fn add(self, other: Vec3) -> Vec3 {
+        Vec3::new(self.x + other.x, self.y + other.y, self.z + other.z)
+    }
+}
+
 impl Sub for Vec3 {
     type Output = Vec3;
 
-    fn sub(self, rhs: Vec3) -> Vec3 {
-        self.sub(rhs)
+    fn sub(self, other: Vec3) -> Vec3 {
+        Vec3::new(self.x - other.x, self.y - other.y, self.z - other.z)
+    }
+}
+
+impl Mul<f64> for Vec3 {
+    type Output = Vec3;
+
+    fn mul(self, s: f64) -> Vec3 {
+        Vec3::new(self.x * s, self.y * s, self.z * s)
     }
 }
 
@@ -25,18 +41,6 @@ impl Vec3 {
     }
 
     pub const ZERO: Self = Self::new(0.0, 0.0, 0.0);
-
-    pub fn add(self, other: Vec3) -> Vec3 {
-        Vec3::new(self.x + other.x, self.y + other.y, self.z + other.z)
-    }
-
-    pub fn sub(self, other: Vec3) -> Vec3 {
-        Vec3::new(self.x - other.x, self.y - other.y, self.z - other.z)
-    }
-
-    pub fn mul(self, s: f64) -> Vec3 {
-        Vec3::new(self.x * s, self.y * s, self.z * s)
-    }
 
     pub fn dot(self, other: Vec3) -> f64 {
         self.x * other.x + self.y * other.y + self.z * other.z

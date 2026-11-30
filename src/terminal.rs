@@ -1,10 +1,10 @@
 //! Terminal handling: alternate screen, raw mode, cursor, resize events.
 
+use crossterm::cursor::{Hide, Show};
 use crossterm::event::{self, Event};
 use crossterm::execute;
 use crossterm::terminal::{self, size};
-use crossterm::cursor::{Hide, Show};
-use std::io::{stdout, Write, Result as IoResult};
+use std::io::{stdout, Result as IoResult, Write};
 
 /// Size of the terminal in columns and rows.
 #[derive(Clone, Copy, Debug)]
