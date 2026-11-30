@@ -120,4 +120,13 @@ Mouse/touchpad behavior depends on terminal emulator support for mouse events in
 
 ## License
 
-No license file is currently included. Add one if you plan to distribute the project.
+## Разработка
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+13 юнит-тестов в `math.rs`, `geometry.rs` и `render.rs` проверяют матричные повороты,
+проекцию и растризацию. Лицензия: MIT (файл `LICENSE`).
