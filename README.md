@@ -1,112 +1,83 @@
 # terminal-polyhedron
 
-Минималистичный 3D-вьюер каркасных многогранников прямо в терминале. Rust + Braille-субпиксели (2×4 точки на символ), перспектива, z-buffer и авто-подгонка под размер терминала.
+Минималистичный 3D-рендерер выпуклых многогранников прямо в терминале. Проект рисует каркас фигуры символами Брайля (2×4 субпикселя на символ), крутит её в реальном времени и поддерживает ручное управление мышью.
 
-![shape](https://img.shields.io/badge/shapes-cube%20%7C%20icosahedron%20%7C%20dodecahedron-7aa2f7)
-![rust](https://img.shields.io/badge/Rust-2021%20edition-orange)
-![license](https://img.shields.io/badge/license-MIT-green)
+![Rust](https://img.shields.io/badge/Rust-2021-orange)
+![Terminal](https://img.shields.io/badge/UI-terminal-black)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
 ## Что умеет
 
-- **Каркасный рендер** куба, икосаэдра и додекаэдра в alternate-screen TUI.
-- **Braille-рисование** (`U+2800`) для более высокой эффективной детализации.
-- **Перспективная проекция** + простой z-buffer.
-- **Авто-fit** под текущий размер терминала (центрирование, пересчёт при resize/zoom).
-- **Автовращение** и ручное управление с клавиатуры/мыши.
-- **`--dump`** — отрисовать один кадр в stdout без TTY/raw mode (удобно для отладки/скриншотов в текст).
-
-## Требования
-
-- Rust toolchain (stable, edition 2021) — [rustup](https://rustup.rs/)
-- Терминал с UTF-8 и поддержкой Braille-глифов
-
-Зависимости Rust (`crossterm`, `clap`) подтягиваются Cargo автоматически.
+- **Фигуры:** `cube`, `icosahedron`, `dodecahedron`.
+- **Рендер:** Braille-растр 2×4, перспективная проекция, z-buffer.
+- **Анимация:** авто-вращение с настраиваемой скоростью.
+- **Управление:** авто-fit под размер терминала, resize, ручное вращение мышью, zoom колесом.
+- **Отладка:** `--dump` печатает один кадр в stdout (без raw mode/TTY) — удобно для CI/скриншотов.
 
 ## Быстрый старт
 
 ```bash
-git clone https://github.com/Zisvit/terminal-polyhedron.git
-cd terminal-polyhedron
+cargo run
+cargo run -- --shape cube
+cargo run -- --shape icosahedron --subdivisions 4 --speed 0.4
+```
+
+Сборка релиза:
+
+```bash
 cargo build --release
-./target/release/terminal-polyhedron
+./target/release/terminal-polyhedron --shape dodecahedron
 ```
 
-Установка в Cargo bin:
+## Опции CLI
 
-```bash
-cargo install --path .
-terminal-polyhedron
-```
-
-## Использование
-
-```bash
+```text
 terminal-polyhedron [OPTIONS]
 ```
 
-| Опция | По умолчанию | Описание |
-|---|---:|---|
-| `--shape <SHAPE>` | `dodecahedron` | `cube`, `icosahedron`, `dodecahedron` |
-| `--fps <FPS>` | `120` | Целевой FPS |
-| `--scale <SCALE>` | `1.0` | Множитель масштаба |
-| `--distance <DIST>` | `5.0` | Дистанция камеры по Z |
-| `--focal <FOCAL>` | `2.0` | Фокус перспективы |
-| `--subdivisions <N>` | `2` (CLI) / `12` (runtime floor) | Подразбиение рёбер (больше = плавнее) |
-| `--speed <RAD_S>` | `0.2` (CLI) / `0.8` (runtime) | Скорость автовращения (рад/с) |
-| `--dump` | off | Один кадр в stdout (без TTY) |
-| `--cols <N>` | `$COLUMNS`/80 | Колонки для `--dump` |
-| `--rows <N>` | `$LINES`/24 | Строки для `--dump` |
-
-> Примечание: при рендере применяется минимальный порог subdivisions для более гладких рёбер.
-
-### Примеры
-
-```bash
-# интерактивный режим
-terminal-polyhedron
-
-# куб, медленнее
-terminal-polyhedron --shape cube --speed 0.4
-
-# один кадр без TTY
-terminal-polyhedron --dump --cols 80 --rows 24 --shape dodecahedron
-```
+| Опция | Описание | По умолчанию |
+|---|---|---:|
+| `--shape <SHAPE>` | `cube`, `icosahedron`, `dodecahedron` | `dodecahedron` |
+| `--fps <FPS>` | Целевой FPS | `120` |
+| `--scale <SCALE>` | Масштаб фигуры | `1.0` |
+| `--distance <DISTANCE>` | Дистанция камеры по Z | `5.0` |
+| `--focal <FOCAL>` | Фокусное расстояние перспективы | `2.0` |
+| `--subdivisions <SUBDIVISIONS>` | Сегментов на ребро (больше = плотнее каркас) | `2` |
+| `--speed <SPEED>` | Скорость авто-вращения (rad/s) | `0.2` |
+| `--dump` | Один кадр в stdout (без TTY/raw mode) | выкл |
+| `--cols <COLS>` | Ширина для `--dump` (`$COLUMNS`/80) | авто |
+| `--rows <ROWS>` | Высота для `--dump` (`$LINES`/24) | авто |
+| `-h`, `--help` | Справка | — |
+| `-V`, `--version` | Версия | — |
 
 ## Управление
 
-| Ввод | Действие |
-|---|---|
-| `q` / `Esc` | Выход |
-| `r` | Сброс вращения |
-| Стрелки | Вращение по X/Y |
-| `a` / `d` | Вращение по Z |
-| `+` / `=` / `-` | Масштаб |
-| ЛКМ drag | Вращение X/Y |
-| ПКМ drag | Вращение Z |
-| Scroll | Масштаб |
+- Авто-вращение включено по умолчанию.
+- Мышь: drag для ручного вращения, колесо для zoom (в интерактивном режиме).
+- `q` / `Esc` — выход (интерактивный режим).
 
-Поддержка мыши/тачпада зависит от терминала (mouse events в alternate-screen).
+> В `--dump` режиме ввод не читается — программа просто рендерит один кадр.
 
-## Структура проекта
+## Как это работает
+
+1. Вершины фигуры проецируются перспективой (`distance`/`focal`).
+2. Рёбра разбиваются на `subdivisions` сегментов и растеризуются в Braille-сетку 2×4.
+3. Z-buffer решает, какой сегмент ближе к камере.
+4. Сетка конвертируется в Unicode Braille символы и выводится в терминал.
+
+## Структура
 
 ```text
-src/
-├── app.rs        # цикл приложения, ввод, pacing кадров
-├── geometry.rs   # вершины/рёбра многогранников
-├── lib.rs        # экспорт модулей
-├── main.rs       # CLI, --dump
-├── math.rs       # Vec3, вращение, проекция
-├── render.rs     # Braille-растеризация, проекция, fit/центрирование
-└── terminal.rs   # setup/restore терминала, mouse capture, события
+src/main.rs   # фигуры, проекция, растеризация, CLI, цикл рендера
 ```
 
 ## Проверка
 
 ```bash
 cargo test
-cargo build --release
+cargo run -- --dump --shape cube --cols 80 --rows 24
 ```
 
 ## Лицензия
 
-MIT — см. [LICENSE](LICENSE).
+MIT (см. [LICENSE](./LICENSE)).
