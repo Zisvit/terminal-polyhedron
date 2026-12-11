@@ -1,134 +1,112 @@
 # terminal-polyhedron
 
-Terminal 3D wireframe polyhedron viewer written in Rust. Renders rotating polyhedra (cube, icosahedron, dodecahedron) in an alternate-screen TUI using Braille sub-pixel drawing (2×4 dots per terminal cell), perspective projection, and a simple z-buffer.
+Минималистичный 3D-вьюер каркасных многогранников прямо в терминале. Rust + Braille-субпиксели (2×4 точки на символ), перспектива, z-buffer и авто-подгонка под размер терминала.
 
-## Features
+![shape](https://img.shields.io/badge/shapes-cube%20%7C%20icosahedron%20%7C%20dodecahedron-7aa2f7)
+![rust](https://img.shields.io/badge/Rust-2021%20edition-orange)
+![license](https://img.shields.io/badge/license-MIT-green)
 
-- Wireframe rendering with Braille characters for higher effective resolution
-- Perspective projection and rotation
-- Auto-fit to the current terminal size with centered placement
-- Auto-rotation plus manual controls
-- Mouse/touchpad controls (via terminal mouse events): drag to rotate, scroll to zoom
-- Runtime resize/terminal zoom handling (frame is recomputed from current `cols × rows`)
-- `--dump` mode to render a single frame to stdout without TTY/raw mode (useful for debugging)
+## Что умеет
 
-## Requirements
+- **Каркасный рендер** куба, икосаэдра и додекаэдра в alternate-screen TUI.
+- **Braille-рисование** (`U+2800`) для более высокой эффективной детализации.
+- **Перспективная проекция** + простой z-buffer.
+- **Авто-fit** под текущий размер терминала (центрирование, пересчёт при resize/zoom).
+- **Автовращение** и ручное управление с клавиатуры/мыши.
+- **`--dump`** — отрисовать один кадр в stdout без TTY/raw mode (удобно для отладки/скриншотов в текст).
 
-- **Rust toolchain** (stable, edition 2021) — install via [rustup](https://rustup.rs/): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
-- A terminal with UTF-8 and Braille/Unicode font support (most modern terminals)
+## Требования
 
-Rust crate dependencies (`crossterm`, `clap`) are declared in `Cargo.toml`/`Cargo.lock` and are **fetched automatically by Cargo** during build — no manual dependency download is needed.
+- Rust toolchain (stable, edition 2021) — [rustup](https://rustup.rs/)
+- Терминал с UTF-8 и поддержкой Braille-глифов
 
-## Install / Download & Run
+Зависимости Rust (`crossterm`, `clap`) подтягиваются Cargo автоматически.
+
+## Быстрый старт
 
 ```bash
-# 1) Clone
 git clone https://github.com/Zisvit/terminal-polyhedron.git
 cd terminal-polyhedron
-
-# 2) Build
 cargo build --release
-
-# 3) Run
 ./target/release/terminal-polyhedron
-# or install into your Cargo bin:
-# cargo install --path .
-# terminal-polyhedron
 ```
 
-## Build
+Установка в Cargo bin:
 
 ```bash
-cargo build --release
+cargo install --path .
+terminal-polyhedron
 ```
 
-Binary: `target/release/terminal-polyhedron`
-
-## Usage
+## Использование
 
 ```bash
 terminal-polyhedron [OPTIONS]
 ```
 
-### Options
-
-| Option | Default | Description |
+| Опция | По умолчанию | Описание |
 |---|---:|---|
-| `--shape <SHAPE>` | `dodecahedron` | `cube`, `icosahedron`, or `dodecahedron` |
-| `--fps <FPS>` | `120` | Target frames per second |
-| `--scale <SCALE>` | `1.0` | Visual scale multiplier |
-| `--distance <DIST>` | `5.0` | Camera distance along Z |
-| `--focal <FOCAL>` | `2.0` | Perspective focal length |
-| `--subdivisions <N>` | `2` (CLI) / `12` (runtime floor) | Edge subdivisions (higher = smoother perspective on edges) |
-| `--speed <RAD_S>` | `0.2` (CLI) / `0.8` (runtime default) | Auto-rotation speed (radians/sec) |
-| `--dump` | off | Render one frame to stdout (no TTY) |
-| `--cols <N>` | `$COLUMNS`/80 | Columns for `--dump` |
-| `--rows <N>` | `$LINES`/24 | Rows for `--dump` |
+| `--shape <SHAPE>` | `dodecahedron` | `cube`, `icosahedron`, `dodecahedron` |
+| `--fps <FPS>` | `120` | Целевой FPS |
+| `--scale <SCALE>` | `1.0` | Множитель масштаба |
+| `--distance <DIST>` | `5.0` | Дистанция камеры по Z |
+| `--focal <FOCAL>` | `2.0` | Фокус перспективы |
+| `--subdivisions <N>` | `2` (CLI) / `12` (runtime floor) | Подразбиение рёбер (больше = плавнее) |
+| `--speed <RAD_S>` | `0.2` (CLI) / `0.8` (runtime) | Скорость автовращения (рад/с) |
+| `--dump` | off | Один кадр в stdout (без TTY) |
+| `--cols <N>` | `$COLUMNS`/80 | Колонки для `--dump` |
+| `--rows <N>` | `$LINES`/24 | Строки для `--dump` |
 
-> Note: runtime rendering enforces a minimum subdivision count for smoother edges. You can still experiment with CLI values; rendering clamps/floors as implemented.
+> Примечание: при рендере применяется минимальный порог subdivisions для более гладких рёбер.
 
-### Examples
+### Примеры
 
 ```bash
-# Run interactive viewer
+# интерактивный режим
 terminal-polyhedron
 
-# Cube with slower speed
+# куб, медленнее
 terminal-polyhedron --shape cube --speed 0.4
 
-# Debug a single frame without TTY
+# один кадр без TTY
 terminal-polyhedron --dump --cols 80 --rows 24 --shape dodecahedron
 ```
 
-## Controls
+## Управление
 
-| Input | Action |
+| Ввод | Действие |
 |---|---|
-| `q` / `Esc` | Quit |
-| `r` | Reset rotation |
-| Arrow keys | Rotate X/Y |
-| `a` / `d` | Rotate Z |
-| `+` / `=` / `-` | Scale up/down |
-| Left mouse drag | Rotate X/Y |
-| Right mouse drag | Rotate Z |
-| Mouse/touchpad scroll | Scale up/down |
+| `q` / `Esc` | Выход |
+| `r` | Сброс вращения |
+| Стрелки | Вращение по X/Y |
+| `a` / `d` | Вращение по Z |
+| `+` / `=` / `-` | Масштаб |
+| ЛКМ drag | Вращение X/Y |
+| ПКМ drag | Вращение Z |
+| Scroll | Масштаб |
 
-Mouse/touchpad behavior depends on terminal emulator support for mouse events in alternate-screen TUI mode.
+Поддержка мыши/тачпада зависит от терминала (mouse events в alternate-screen).
 
-## Project Structure
+## Структура проекта
 
 ```text
-.
-├── Cargo.toml
-├── Cargo.lock
-├── README.md
-└── src/
-    ├── app.rs        # App loop, input handling, frame pacing
-    ├── geometry.rs   # Polyhedron definitions (vertices/edges)
-    ├── lib.rs        # Library module exports
-    ├── main.rs       # CLI entrypoint, --dump mode
-    ├── math.rs       # Vec3, rotation, projection helpers
-    ├── render.rs     # Braille rasterization, projection-to-screen, fit/centering
-    └── terminal.rs   # Terminal setup/restore, mouse capture, event polling
+src/
+├── app.rs        # цикл приложения, ввод, pacing кадров
+├── geometry.rs   # вершины/рёбра многогранников
+├── lib.rs        # экспорт модулей
+├── main.rs       # CLI, --dump
+├── math.rs       # Vec3, вращение, проекция
+├── render.rs     # Braille-растеризация, проекция, fit/центрирование
+└── terminal.rs   # setup/restore терминала, mouse capture, события
 ```
 
-## Notes
+## Проверка
 
-- Rendering is designed to keep the model centered within the current terminal bounds and adapt to size changes (including font zoom that changes terminal `cols/rows`).
-- Visual results can vary slightly by terminal emulator/font/`$TERM` behavior, especially for mouse event reporting.
-- `target/` contains build artifacts and is not part of source.
-
-## License
-
-MIT (см. файл LICENSE).
-
-## Разработка
-
-```sh
-cargo fmt --all -- --check
-cargo clippy --all-targets -- -D warnings
+```bash
 cargo test
+cargo build --release
 ```
 
-13 юнит-тестов в `math.rs`, `geometry.rs` и `render.rs` проверяют матричные повороты,
-проекцию и растризацию. Лицензия: MIT (файл `LICENSE`).
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).
